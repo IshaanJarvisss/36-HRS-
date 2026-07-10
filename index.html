@@ -1,0 +1,515 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AIO // 51-HR CORE CHRONO</title>
+    <style>
+        :root {
+            --bg-deep: #0a0a0e;
+            --bg-surface: #12121a;
+            --accent-neon: #00f0ff;
+            --accent-glow: rgba(0, 240, 255, 0.4);
+            --danger-neon: #ff0055;
+            --danger-glow: rgba(ff, 0, 85, 0.3);
+            --text-main: #e2e8f0;
+            --text-muted: #626980;
+            --border-glow: #1f1f2e;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-deep);
+            color: var(--text-main);
+            min-height: 100vh;
+            padding: 2rem;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 900px;
+            display: flex;
+            flex-direction: column;
+            gap: 1.5rem;
+        }
+
+        /* Header & Main Countdown */
+        .dashboard-panel {
+            background: var(--bg-surface);
+            border: 1px solid var(--border-glow);
+            border-radius: 12px;
+            padding: 2rem;
+            text-align: center;
+            position: relative;
+            overflow: hidden;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.5);
+        }
+
+        .dashboard-panel::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 3px;
+            background: linear-gradient(90deg, var(--accent-neon), var(--danger-neon));
+        }
+
+        h1 {
+            font-size: 0.9rem;
+            text-transform: uppercase;
+            letter-spacing: 3px;
+            color: var(--text-muted);
+            margin-bottom: 0.5rem;
+        }
+
+        .master-timer {
+            font-size: 4.5rem;
+            font-weight: 800;
+            font-family: monospace;
+            color: var(--accent-neon);
+            text-shadow: 0 0 20px var(--accent-glow);
+            margin: 1rem 0;
+        }
+
+        /* Progress Bars */
+        .metrics-container {
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+            margin-top: 1rem;
+        }
+
+        .metric-group {
+            text-align: left;
+        }
+
+        .metric-label {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.85rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 0.4rem;
+        }
+
+        .bar-container {
+            width: 100%;
+            height: 12px;
+            background: #181824;
+            border-radius: 6px;
+            overflow: hidden;
+            border: 1px solid #252538;
+        }
+
+        .bar-fill {
+            height: 100%;
+            width: 0%;
+            transition: width 0.4s ease;
+        }
+
+        .bar-allocated {
+            background: linear-gradient(90deg, #00f0ff, #0077ff);
+            box-shadow: 0 0 10px rgba(0, 240, 255, 0.5);
+        }
+
+        .bar-waste {
+            background: linear-gradient(90deg, #ff0055, #990022);
+            box-shadow: 0 0 10px rgba(ff, 0, 85, 0.5);
+        }
+
+        /* Config Grid */
+        .grid-2 {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1.5rem;
+        }
+
+        @media (max-width: 768px) {
+            .grid-2 { grid-template-columns: 1fr; }
+        }
+
+        .panel {
+            background: var(--bg-surface);
+            border: 1px solid var(--border-glow);
+            border-radius: 12px;
+            padding: 1.5rem;
+        }
+
+        .panel-title {
+            font-size: 1rem;
+            text-transform: uppercase;
+            letter-spacing: 1.5px;
+            margin-bottom: 1.2rem;
+            color: var(--text-main);
+            border-left: 3px solid var(--accent-neon);
+            padding-left: 8px;
+        }
+
+        /* Forms and Controls */
+        .input-group {
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+            margin-bottom: 1rem;
+        }
+
+        label {
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            color: var(--text-muted);
+            letter-spacing: 1px;
+        }
+
+        input, select {
+            background: #161622;
+            border: 1px solid #2d2d44;
+            padding: 0.75rem;
+            border-radius: 6px;
+            color: #fff;
+            font-size: 0.95rem;
+            transition: all 0.2s;
+        }
+
+        input:focus {
+            outline: none;
+            border-color: var(--accent-neon);
+            box-shadow: 0 0 8px var(--accent-glow);
+        }
+
+        .time-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 0.5rem;
+        }
+
+        button {
+            background: linear-gradient(135deg, #00f0ff, #0055ff);
+            color: #000;
+            border: none;
+            padding: 0.8rem;
+            border-radius: 6px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            cursor: pointer;
+            transition: all 0.2s;
+            margin-top: 0.5rem;
+        }
+
+        button:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 0 15px var(--accent-glow);
+        }
+
+        .btn-danger {
+            background: linear-gradient(135deg, #ff0055, #990022);
+            color: #fff;
+        }
+
+        .btn-danger:hover {
+            box-shadow: 0 0 15px var(--danger-glow);
+        }
+
+        /* Task List rendering */
+        .task-list {
+            margin-top: 1rem;
+            display: flex;
+            flex-direction: column;
+            gap: 0.75rem;
+            max-height: 280px;
+            overflow-y: auto;
+        }
+
+        .task-item {
+            background: #161622;
+            border: 1px solid #252538;
+            padding: 0.75rem 1rem;
+            border-radius: 8px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .task-info h4 {
+            font-size: 0.95rem;
+            color: var(--text-main);
+        }
+
+        .task-info p {
+            font-size: 0.75rem;
+            color: var(--text-muted);
+            margin-top: 2px;
+        }
+
+        .delete-icon {
+            color: var(--danger-neon);
+            cursor: pointer;
+            background: none;
+            border: none;
+            padding: 4px;
+            font-size: 1.1rem;
+        }
+
+        /* Controls Panel Row */
+        .control-row {
+            display: flex;
+            gap: 1rem;
+            justify-content: center;
+            margin-top: 1rem;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="dashboard-panel">
+        <h1>51-Hour Core Tracker Loop</h1>
+        <div class="master-timer" id="countdownDisplay">51:00:00</div>
+        
+        <div class="control-row">
+            <button id="startBtn" onclick="toggleTimer()">Start Tracking</button>
+            <button class="btn-danger" onclick="resetTimer()">Reset System</button>
+        </div>
+
+        <div class="metrics-container">
+            <div class="metric-group">
+                <div class="metric-label">
+                    <span>Allocated Productive Time</span>
+                    <span id="allocatedPercentText">0%</span>
+                </div>
+                <div class="bar-container">
+                    <div class="bar-fill bar-allocated" id="allocatedBar"></div>
+                </div>
+            </div>
+
+            <div class="metric-group">
+                <div class="metric-label">
+                    <span style="color: var(--danger-neon)">Unaccounted Wasted Time</span>
+                    <span id="wastePercentText">100%</span>
+                </div>
+                <div class="bar-container">
+                    <div class="bar-fill bar-waste" id="wasteBar"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="grid-2">
+        <div class="panel">
+            <div class="panel-title">System Configurations</div>
+            
+            <div class="input-group">
+                <label>Daily Sleep Period Configuration</label>
+                <div class="time-row">
+                    <div>
+                        <label style="font-size:0.65rem">Bedtime</label>
+                        <input type="time" id="sleepStart" value="23:30" onchange="calculateMetrics()">
+                    </div>
+                    <div>
+                        <label style="font-size:0.65rem">Wakeup</label>
+                        <input type="time" id="sleepEnd" value="06:00" onchange="calculateMetrics()">
+                    </div>
+                </div>
+            </div>
+            
+            <div style="font-size: 0.8rem; color: var(--text-muted); line-height: 1.4;">
+                * System dynamically factors in the 2 sleep sequences across the 51-hour duration. This sleep duration is completely filtered out of your total productivity budget.
+            </div>
+        </div>
+
+        <div class="panel">
+            <div class="panel-title">Allocate Task Core Block</div>
+            <form id="taskForm" onsubmit="addTask(event)">
+                <div class="input-group">
+                    <label>Task Designation</label>
+                    <input type="text" id="taskName" placeholder="e.g., Coding Core Module" required>
+                </div>
+                <div class="input-group">
+                    <label>Time Duration Allocation</label>
+                    <div class="time-row">
+                        <input type="number" id="taskHrs" placeholder="Hrs" min="0" value="0">
+                        <input type="number" id="taskMins" placeholder="Mins" min="0" max="59" value="0" required>
+                    </div>
+                </div>
+                <button type="submit" style="width: 100%;">Inject Task Block</button>
+            </form>
+
+            <div class="task-list" id="taskListDisplay"></div>
+        </div>
+    </div>
+</div>
+
+<script>
+    // System Constants & State Variables
+    const TOTAL_BUDGET_MINUTES = 51 * 60; // 3060 min
+    let timeRemainingSeconds = parseInt(localStorage.getItem('chronoRemaining')) || (51 * 60 * 60);
+    let timerRunning = localStorage.getItem('chronoRunning') === 'true';
+    let tasks = JSON.parse(localStorage.getItem('chronoTasks')) || [];
+    let intervalId = null;
+
+    // Initialize application runtime state
+    window.onload = function() {
+        document.getElementById('sleepStart').value = localStorage.getItem('sleepStart') || "23:30";
+        document.getElementById('sleepEnd').value = localStorage.getItem('sleepEnd') || "06:00";
+        
+        renderTasks();
+        calculateMetrics();
+        updateDisplay();
+
+        if (timerRunning) {
+            timerRunning = false; // Toggle fix
+            toggleTimer();
+        }
+    };
+
+    function updateDisplay() {
+        let hrs = Math.floor(timeRemainingSeconds / 3600);
+        let mins = Math.floor((timeRemainingSeconds % 3600) / 60);
+        let secs = timeRemainingSeconds % 60;
+
+        document.getElementById('countdownDisplay').innerText = 
+            `${String(hrs).padStart(2, '0')}:${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+    }
+
+    function toggleTimer() {
+        const btn = document.getElementById('startBtn');
+        if (timerRunning) {
+            clearInterval(intervalId);
+            timerRunning = false;
+            btn.innerText = "Resume Tracking";
+            btn.style.background = "linear-gradient(135deg, #00f0ff, #0055ff)";
+        } else {
+            timerRunning = true;
+            btn.innerText = "Pause System";
+            btn.style.background = "linear-gradient(135deg, #ffaa00, #ff5500)";
+            intervalId = setInterval(() => {
+                if (timeRemainingSeconds > 0) {
+                    timeRemainingSeconds--;
+                    localStorage.setItem('chronoRemaining', timeRemainingSeconds);
+                    updateDisplay();
+                } else {
+                    clearInterval(intervalId);
+                    timerRunning = false;
+                    alert("Core 51-Hour Cycle Concluded.");
+                }
+            }, 1000);
+        }
+        localStorage.setItem('chronoRunning', timerRunning);
+    }
+
+    function resetTimer() {
+        clearInterval(intervalId);
+        timerRunning = false;
+        timeRemainingSeconds = 51 * 60 * 60;
+        tasks = [];
+        localStorage.clear();
+        
+        document.getElementById('startBtn').innerText = "Start Tracking";
+        document.getElementById('startBtn').style.background = "linear-gradient(135deg, #00f0ff, #0055ff)";
+        document.getElementById('sleepStart').value = "23:30";
+        document.getElementById('sleepEnd').value = "06:00";
+        
+        renderTasks();
+        calculateMetrics();
+        updateDisplay();
+    }
+
+    function parseTimeToMinutes(timeStr) {
+        const [h, m] = timeStr.split(':').map(Number);
+        return h * 60 + m;
+    }
+
+    function calculateMetrics() {
+        // Core Sleep Calculation Logic
+        const sleepStartStr = document.getElementById('sleepStart').value;
+        const sleepEndStr = document.getElementById('sleepEnd').value;
+        
+        localStorage.setItem('sleepStart', sleepStartStr);
+        localStorage.setItem('sleepEnd', sleepEndStr);
+
+        let startMin = parseTimeToMinutes(sleepStartStr);
+        let endMin = parseTimeToMinutes(sleepEndStr);
+        
+        let singleSleepDuration = 0;
+        if (endMin >= startMin) {
+            singleSleepDuration = endMin - startMin;
+        } else {
+            singleSleepDuration = (1440 - startMin) + endMin; 
+        }
+
+        // System schedules 2 sleep periods over the course of the 51-hour matrix run
+        let totalSleepMinutes = singleSleepDuration * 2;
+        let adjustedTotalCoreBudget = TOTAL_BUDGET_MINUTES - totalSleepMinutes;
+
+        // Compile allocated metrics
+        let totalAllocatedMinutes = 0;
+        tasks.forEach(t => totalAllocatedMinutes += t.duration);
+
+        // Calculate custom dynamic percentages
+        let allocatedPercentage = (totalAllocatedMinutes / adjustedTotalCoreBudget) * 100;
+        allocatedPercentage = Math.min(Math.max(allocatedPercentage, 0), 100); // Bounds lock
+
+        let wastePercentage = 100 - allocatedPercentage;
+
+        // Inject UI metrics update
+        document.getElementById('allocatedPercentText').innerText = `${allocatedPercentage.toFixed(1)}%`;
+        document.getElementById('allocatedBar').style.width = `${allocatedPercentage}%`;
+        
+        document.getElementById('wastePercentText').innerText = `${wastePercentage.toFixed(1)}%`;
+        document.getElementById('wasteBar').style.width = `${wastePercentage}%`;
+    }
+
+    function addTask(e) {
+        e.preventDefault();
+        const name = document.getElementById('taskName').value;
+        const hrs = parseInt(document.getElementById('taskHrs').value) || 0;
+        const mins = parseInt(document.getElementById('taskMins').value) || 0;
+        
+        const totalTaskMins = (hrs * 60) + mins;
+        if (totalTaskMins <= 0) return;
+
+        tasks.push({ id: Date.now(), name, duration: totalTaskMins });
+        localStorage.setItem('chronoTasks', JSON.stringify(tasks));
+        
+        document.getElementById('taskForm').reset();
+        renderTasks();
+        calculateMetrics();
+    }
+
+    function deleteTask(id) {
+        tasks = tasks.filter(t => t.id !== id);
+        localStorage.setItem('chronoTasks', JSON.stringify(tasks));
+        renderTasks();
+        calculateMetrics();
+    }
+
+    function renderTasks() {
+        const display = document.getElementById('taskListDisplay');
+        display.innerHTML = '';
+        tasks.forEach(t => {
+            let displayHrs = Math.floor(t.duration / 60);
+            let displayMins = t.duration % 60;
+            display.innerHTML += `
+                <div class="task-item">
+                    <div class="task-info">
+                        <h4>${t.name}</h4>
+                        <p>${displayHrs}h ${displayMins}m allocated</p>
+                    </div>
+                    <button class="delete-icon" onclick="deleteTask(${t.id})">×</button>
+                </div>
+            `;
+        });
+    }
+</script>
+</body>
+</html>
